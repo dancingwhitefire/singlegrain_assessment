@@ -1,0 +1,43 @@
+INPUTS
+  events_per_day_observed: 50000000
+  spike_multiplier_observed: 10
+  avg_event_size_bytes_assumed: 1024
+  live_latency_target_seconds_observed: 5
+  current_peak_loss_rate_observed: 0.03
+  validation_count_diff_slo_assumed: 0.001
+  tenants_observed: 500
+  distinct_event_types_assumed: 12
+  budget_ceiling_usd_month_observed: 50000
+
+DERIVED CAPACITY
+  avg_events_per_sec_derived: 578.704
+  spike_events_per_sec_derived: 5,787.037
+  avg_ingest_mb_per_sec_derived: 0.593
+  spike_ingest_mb_per_sec_derived: 5.926
+  raw_gb_per_day_derived: 51.200
+  raw_tb_per_30d_month_derived: 1.536
+  rough_1mbps_write_units_for_spike_derived: 6
+
+ESTIMATED MONTHLY COST (assumed unit prices; verify in AWS Pricing Calculator)
+  cloudfront_estimated: $1,500
+  waf_estimated: $900
+  kinesis_on_demand_estimated: $246
+  firehose_estimated: $45
+  managed_flink_estimated: $803
+  elasticache_redis_estimated: $330
+  fargate_collectors_alb_estimated: $204
+  dynamodb_estimated: $454
+  redshift_serverless_estimated: $1,051
+  s3_storage_estimated: $115
+  observability_estimated: $1,000
+  TOTAL_monthly_usd_estimated: $6,647
+  budget_ceiling_usd_observed: $50,000
+  headroom_multiple_vs_ceiling_derived: 7.5x under ceiling
+
+VALIDATION GATES
+  durability_gate: collector returns 2xx only after Kinesis or SQS fallback ack
+  freshness_gate: p95 dashboard freshness <= 5s [observed target]
+  reconciliation_gate: old-vs-new count divergence <= 0.100% [assumed SLO] by tenant/event/hour
+  loss_gate: accepted_event_count == raw_s3_count after dedupe/replay window
+  replay_gate: can rebuild one tenant/day from S3 raw into curated aggregates
+  gdpr_gate: delete request creates tombstone and propagates to Redis, DynamoDB, Redshift, curated S3, and export manifests
